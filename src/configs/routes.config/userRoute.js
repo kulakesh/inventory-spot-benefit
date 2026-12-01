@@ -144,6 +144,18 @@ const userRoute = [
         },
     },
     {
+        key: `${USER}:receipt`,
+        path: `${USER}/receipt`,
+        component: lazy(() => import('@/views/pos/Receipt')),
+        authority: [USER],
+        meta: {
+            layout: 'blank',
+            footer: false,
+            pageContainerType: 'gutterless',
+            pageBackgroundType: 'plain',
+        },
+    },
+    {
         key: `${USER}:reports`,
         path: `${USER}/reports`,
         component: lazy(() => import('@/views/user/Reports')),

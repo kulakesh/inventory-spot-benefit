@@ -1,0 +1,352 @@
+:root {
+    --bg: #eef2f8;
+    --card: #fff;
+    --ink: #14213d;
+    --mut: #5d6b85;
+    --line: #d9e0ec;
+    --nav: #0b2a6b;
+    --pri: #1f4fd8;
+    --priT: #fff;
+    --ok: #0e7a3d;
+    --okT: #fff;
+    --bad: #c62828;
+    --soft: #eaf0fb;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0f1524;
+      --card: #18203a;
+      --ink: #eef2fb;
+      --mut: #a3b0cc;
+      --line: #2c3757;
+      --nav: #070f26;
+      --pri: #5c85ff;
+      --priT: #0b1230;
+      --ok: #2ec27a;
+      --okT: #04210f;
+      --bad: #ff8a80;
+      --soft: #222c4b;
+    }
+  }
+  * {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    min-height: 48px;
+    padding: 0 16px;
+  }
+  input {
+    font: inherit;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    min-height: 48px;
+    padding: 0 12px;
+    width: 100%;
+  }
+  #root {
+    height: 100%;
+  }
+  .app {
+    height: 100%;
+    display: flex;
+  }
+  .nav {
+    width: 190px;
+    flex: none;
+    background: var(--nav);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 10px;
+    gap: 6px;
+  }
+  .nav .br {
+    text-align: center;
+    font-weight: 700;
+    padding: 8px 4px 18px;
+    line-height: 1.3;
+  }
+  .nav button {
+    background: transparent;
+    border: 0;
+    color: #dbe4ff;
+    text-align: left;
+    height: 52px;
+    font-size: 17px;
+  }
+  .nav .on {
+    background: var(--pri);
+    color: var(--priT);
+  }
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .hd {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .hd .mut {
+    white-space: nowrap;
+  }
+  .scan {
+    flex: 1;
+    height: 56px;
+    font-size: 19px;
+    border: 2px solid var(--pri);
+  }
+  .mid {
+    flex: 1;
+    display: flex;
+    gap: 16px;
+    padding: 16px;
+    min-height: 0;
+    overflow: auto;
+  }
+  .c {
+    flex: 1.4;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .s {
+    width: 400px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .on2 {
+    background: var(--pri) !important;
+    color: var(--priT) !important;
+    border-color: var(--pri) !important;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .tb {
+    flex: 1;
+    overflow: auto;
+    padding: 0;
+    min-height: 200px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.4fr 1fr 48px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+    gap: 6px;
+  }
+  .row.h {
+    font-size: 13px;
+    color: var(--mut);
+    background: var(--soft);
+    position: sticky;
+    top: 0;
+  }
+  .q {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .q button {
+    width: 44px;
+    padding: 0;
+    font-size: 20px;
+  }
+  .x {
+    width: 44px;
+    padding: 0;
+    color: var(--bad);
+  }
+  .sp {
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  .sp .t {
+    background: var(--nav);
+    color: #fff;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .sp .t button {
+    background: transparent;
+    border: 0;
+    color: #dbe4ff;
+    font-size: 14px;
+    min-height: 36px;
+  }
+  .sp .b {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fl {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+  }
+  .mut {
+    color: var(--mut);
+    font-size: 14px;
+  }
+  .gt {
+    background: var(--soft);
+    padding: 14px 16px;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--pri);
+  }
+  .go {
+    min-height: 68px;
+    font-size: 22px;
+    font-weight: 700;
+    background: var(--ok);
+    color: var(--okT);
+    border: 0;
+  }
+  .pm {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .pm button {
+    min-height: 64px;
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  .ft {
+    display: flex;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    align-items: center;
+  }
+  .ft .tt {
+    margin-left: auto;
+    background: var(--nav);
+    color: #fff;
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .msg {
+    color: var(--bad);
+    min-height: 20px;
+    font-size: 14px;
+  }
+  .bad {
+    color: var(--bad);
+  }
+  .ok {
+    color: var(--ok);
+  }
+  .big {
+    font-size: 26px;
+    font-weight: 700;
+  }
+  .sug {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ov {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 5;
+  }
+  .md {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 20px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90%;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .g2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 900px) {
+    .mid {
+      flex-direction: column;
+    }
+    .s {
+      width: auto;
+    }
+    .nav {
+      width: 120px;
+    }
+  }
+  @media print {
+    .nav,
+    .hd,
+    .ft,
+    .ov {
+      display: none !important;
+    }
+    .rc {
+      display: block !important;
+    }
+  }
+  

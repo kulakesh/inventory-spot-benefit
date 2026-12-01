@@ -7,7 +7,7 @@ import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import TableRowSkeleton from '@/components/shared/loaders/TableRowSkeleton'
 import { useParams, useNavigate } from 'react-router'
-import { HiPrinter, HiOutlineEye } from 'react-icons/hi'
+import { HiPrinter,HiOutlinePrinter, HiOutlineEye } from 'react-icons/hi'
 import {
     useReactTable,
     getCoreRowModel,
@@ -113,6 +113,11 @@ const PaginationTable = () => {
             state: value,
         })
     }
+    const handlePrintReceipt = (value) => {
+        navigate(`/user/receipt`, {
+            state: value,
+        })
+    }
     if (error) {
         return <>
             <div>{error.message}</div>
@@ -191,6 +196,7 @@ const PaginationTable = () => {
                                 </Td>
                                 <Td>{dayjs.unix(row.original.created_at).format('D MMM, YYYY h:mm a')}</Td>
                                 <Td><Button onClick={() => handlePrint(row.original)} shape="circle" size="sm" icon={<HiPrinter />} /></Td>
+                                <Td><Button onClick={() => handlePrintReceipt(row.original)} shape="circle" size="sm" icon={<HiOutlinePrinter />} /></Td>
                             </Tr>
                         )
                     })}

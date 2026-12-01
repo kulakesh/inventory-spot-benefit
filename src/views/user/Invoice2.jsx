@@ -8,6 +8,8 @@ const Invoice = () => {
     const navigate = useNavigate()
     const location = useLocation()
     const invoice = location.state
+    console.log("invoice", invoice);
+    
 
     let total = 0, current_total, tax = 0
     
@@ -97,28 +99,28 @@ const Invoice = () => {
             </tbody>
             </table>
             
-            <div class="flex justify-end">
-                <table class="min-w-max w-1/2 bg-white border border-gray-300">
+            <div className="flex justify-end">
+                <table className="min-w-max w-1/2 bg-white border border-gray-300">
                     <tbody>
                     <tr>
-                        <td class="font-semibold px-4 border">Total BV:</td>
-                        <td class="px-4 border">{invoice.bv_total}</td>
+                        <td className="font-semibold px-4 border">Total BV:</td>
+                        <td className="px-4 border">{invoice.bv_total}</td>
                     </tr>
                     <tr>
-                        <td class="font-semibold px-4 border">Before Tax Amount:</td>
-                        <td class="px-4 border">₹{invoice.gross_total}</td>
+                        <td className="font-semibold px-4 border">Before Tax Amount:</td>
+                        <td className="px-4 border">₹{invoice.gross_total}</td>
                     </tr>
                     <tr>
-                        <td class="font-semibold px-4 border">Add: GST:</td>
-                        <td class="px-4 border">₹{invoice.igst_total}</td>
+                        <td className="font-semibold px-4 border">Add: GST:</td>
+                        <td className="px-4 border">₹{invoice.igst_total}</td>
                     </tr>
                     <tr>
-                        <td class="font-semibold px-4 border">Shipping Charges:</td>
-                        <td class="px-4 border">₹0.00</td>
+                        <td className="font-semibold px-4 border">Shipping Charges:</td>
+                        <td className="px-4 border">₹0.00</td>
                     </tr>
                     <tr>
-                        <td class="font-semibold px-4 border">Total Amount After Tax:</td>
-                        <td class="px-4 border font-bold">₹{invoice.amount}</td>
+                        <td className="font-semibold px-4 border">Total Amount After Tax:</td>
+                        <td className="px-4 border font-bold">₹{invoice.amount}</td>
                     </tr>
                     </tbody>
                 </table>
@@ -126,14 +128,14 @@ const Invoice = () => {
             <div className="text-center mt-16 sm:w-full">
                 This is computer generated invoice no signature required
             </div>
-            <div classNameName="text-center mt-16 sm:w-full print:hidden">
+            <div className="text-center mt-16 sm:w-full print:hidden">
                 <Button variant="solid" onClick={handleBack}>Back</Button>
             </div>
         </div>
         ) : (
-            <div classNameName="w-3xl mx-auto p-6 bg-white rounded shadow-sm my-6 text-center">
-                <h2 classNameName="text-xl font-bold text-gray-800">No Invoice Data Available</h2>
-                <p classNameName="text-gray-500 mt-4">Please check the invoice details or try again later.</p>
+            <div className="w-3xl mx-auto p-6 bg-white rounded shadow-sm my-6 text-center">
+                <h2 className="text-xl font-bold text-gray-800">No Invoice Data Available</h2>
+                <p className="text-gray-500 mt-4">Please check the invoice details or try again later.</p>
             </div>
         )
     )

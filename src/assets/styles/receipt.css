@@ -1,0 +1,17 @@
+.rcpt{background:#fff;color:#111;font:12px/1.5 Arial,sans-serif;width:100%;max-width:380px;margin:0 auto;padding:14px;border:1px solid #ccc;box-sizing:border-box}
+.rcpt *{font-family:Arial,sans-serif;box-sizing:border-box}
+.rcpt .ctr{text-align:center}.rcpt .tt{font-size:18px;font-weight:700}
+.rcpt hr{border:0;border-top:1px dashed #111;margin:6px 0}
+.rcpt .rr{display:flex;justify-content:space-between;gap:8px}
+.rcpt .rr.b,.rcpt .b{font-weight:700}.rcpt .rr.t2{font-size:15px}
+.rcpt .rg{display:grid;grid-template-columns:20px 1fr 40px 58px 40px 66px;gap:2px}
+.rcpt .rg span:nth-child(n+3){text-align:right}
+.rcpt .rg.hd{font-weight:700;border-bottom:1px dashed #111;padding-bottom:2px}
+.rcpt .rg.sub{font-size:10.5px;color:#444}
+.rcpt .it{border-bottom:1px dashed #bbb;padding:3px 0}
+.rcpt table{width:100%;border-collapse:collapse}
+.rcpt th,.rcpt td{padding:2px 3px;text-align:right}
+.rcpt th:first-child,.rcpt td:first-child{text-align:left}
+.rcpt .box{border:1px solid #111;padding:4px 6px;margin:6px 0}
+.rcpt .terms{font-size:10.5px;margin-top:8px}.rcpt .mut2{font-size:11px}
+@media print{body *{visibility:hidden}.rcpt,.rcpt *{visibility:visible}.rcpt{position:absolute;left:0;top:0;border:0}}
