@@ -3,13 +3,14 @@ import adminRoute from './adminRoute'
 import userRoute from './userRoute'
 import otherRoute from './otherRoute'
 import franchiseeRoute from './franchiseeRoute'
+import posRoute from './posRoute'
 import { lazy } from 'react'
 
 export const publicRoutes = [
     ...authRoute,
     {
-        key: 'pos',
-        path: `/pos`,
+        key: 'pos-test',
+        path: `/pos-test`,
         component: lazy(() => import('@/views/pos/Pos')),
         authority: [],
         meta: {
@@ -25,6 +26,7 @@ export const protectedRoutes = [
     ...adminRoute,
     ...userRoute,
     ...franchiseeRoute,
+    ...posRoute,
     ...otherRoute,
     
 ]

@@ -32,6 +32,18 @@ const authRoute = [
         authority: [],
     },
     {
+        key: 'signInPos',
+        path: `/pos`,
+        component: lazy(() => import('@/views/auth/SignIn/SignInPos')),
+        authority: [],
+    },
+    {
+        key: 'signInPos',
+        path: `/pos/`,
+        component: lazy(() => import('@/views/auth/SignIn/SignInPos')),
+        authority: [],
+    },
+    {
         key: 'signUp',
         path: `/sign-up`,
         component: lazy(() => import('@/views/auth/SignUp')),

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
 import { useAuth } from '@/auth'
-import { ADMIN, USER } from '@/constants/roles.constant'
+import { ADMIN, USER, FRANCHISEE, POS } from '@/constants/roles.constant'
 import { useNavigate } from 'react-router'
 
 const Home = () => {
@@ -9,6 +9,9 @@ const Home = () => {
     const signOutPath = {
         [ADMIN]: '/admin/dashboard',
         [USER]: '/user/dashboard',
+        [FRANCHISEE]: '/franchisee/dashboard',
+        [POS]: '/pos/dashboard',
+
     }
 
     useEffect(() => {

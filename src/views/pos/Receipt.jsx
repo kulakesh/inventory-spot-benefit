@@ -1,6 +1,6 @@
 import React from "react";
-import { useLocation } from 'react-router'
 import '../../assets/styles/receipt.css';
+import dayjs from 'dayjs'
 
 // Edit these with your real shop details.
 export const DEFAULT_SHOP = {
@@ -59,37 +59,11 @@ function Row({ left, right, className = "" }) {
  */
 export default function Receipt() {
 
-  const location = useLocation()
-  const sale = location.state
+  const sale = JSON.parse(sessionStorage.getItem('invoiceData'));
   const shop = DEFAULT_SHOP
-  const cashier = "Pulin"
-
-  let total = 0, tax = 0
-  sale.items.map((item) => {
-      let current_total = (item.quantity * item.amount) / Number(`1.${Math.round(item?.tax)}`)
-      total += current_total
-      tax += (item.quantity * item.amount) - current_total
-  })
-
-  // Dummy data feeding
-  sale.pay = { cash: sale.total, card: 0, upi: 0, other: 0 };
-
-  const d = new Date(sale.created_at || Date.now());
-  const date = `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${String(d.getFullYear()).slice(2)}`;
-  const time = `${pad(d.getHours() % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${d.getHours() < 12 ? "AM" : "PM"}`;
-
-  const taxable = sale.gross_total;
-  const totalSale = taxable + sale.igst_total;
-  const totalQty = sale.items.reduce((a, l) => a + l.qty, 0);
-  const balance = sale.balance || 0;
-  const half = sale.gst / 2;
-  const rate = taxable ? Math.round((sale.gst / taxable) * 100) : 0;
-  const payments = [
-    ["Cash", (sale.pay.cash || 0) + balance],
-    ["Card", sale.pay.card],
-    ["UPI", sale.pay.upi],
-    ["Other", sale.pay.other],
-  ].filter(([, amt]) => amt > 0);
+  const cashier = sale.cashier || "N/A"
+  
+  const totalQty = sale.items.reduce((a, l) => a + l.quantity, 0);
 
   return (
     <div className="rcpt">
@@ -107,26 +81,26 @@ export default function Receipt() {
       <div className="ctr tt">Tax Invoice</div>
       <hr />
       <Row left={`Invoice No : Pos/${sale.id}`} right="Original" className="b" />
-      <div>Date : {date} &nbsp; TIME : {time}</div>
+      <div>Date : {dayjs.unix(sale.created_at).format('D MMM, YYYY h:mm a')}</div>
       <div>Cashier: {cashier}</div>
       <div>Tax Invoice No: {sale.id}</div>
       <hr />
       {sale.phone ? <div>Customer Mobile: {sale.phone}</div> : null}
-      <div>Payment Ref Details: N/A</div>
+      {/* <div>Payment Ref Details: N/A</div> */}
       <hr />
 
       <div className="rg hd">
-        <span>SI</span><span>Product / Barcode</span><span>Qty</span><span>Rate</span><span>Disc.</span><span>Amount</span>
+        <span>SI</span><span>Item</span><span>Qty</span><span>Rate</span><span>GST</span><span>Amount</span>
       </div>
       {sale.items.map((l, i) => (
         <div className="it" key={l.id}>
           <div className="rg">
             <span>{i + 1}</span>
             <span>{l.name.toUpperCase()}</span>
-            <span>{money(l.quantity)}</span>
-            <span>{money(l.gross)}</span>
-            <span>0.00</span>
-            <span>{money(l.gross * l.quantity)}</span>
+            <span>{l.quantity}</span>
+            <span>{l.rate}</span>
+            <span>{l.igst}</span>
+            <span>{l.amount}</span>
           </div>
           <div className="rg sub">
             <span />
@@ -137,20 +111,20 @@ export default function Receipt() {
         </div>
       ))}
       <hr />
-      <Row left={`Total : ${totalQty.toFixed(2)}`} right={money(sale.sub)} className="b" />
-      <div className="mut2">{amountInWords(sale.total)}</div>
+      <Row left={`Total : ${totalQty.toFixed(2)}`} right={sale.amount} className="b" />
+      <div className="mut2">{amountInWords(Math.round(sale.amount))}</div>
 
-      <div className="box">
+      {/* <div className="box">
         {payments.map(([name, amt]) => <Row key={name} left={name} right={money(amt)} />)}
         <Row left={`Customer Paid : ${money(sale.paid || sale.total)}`} right="" />
         <Row left={`Balance Refund : ${money(balance)}`} right="" />
-      </div>
+      </div> */}
 
       {sale.disc > 0 && <Row left="Discount" right={money(-sale.disc)} />}
-      <Row left="Total Sale :" right={money(totalSale)} className="b" />
-      <Row left="Round Off:" right={money(sale.total - totalSale)} className="b" />
-      <Row left="Net Payable :" right={money(sale.total)} className="b t2" />
-
+      <Row left="Before TAX Amount :" right={sale.gross_total} className="b" />
+      <Row left="GST:" right={money(sale.igst_total)} className="b" />
+      <Row left="Net Payable :" right={money(Math.round(sale.amount))} className="b t2" />
+{/* 
       <div className="box">
         <div>GST Summary</div>
         <table>
@@ -162,7 +136,7 @@ export default function Receipt() {
             <tr className="b"><td>Totals:</td><td>{money(taxable)}</td><td>{money(half)}</td><td>{money(half)}</td><td>0.00</td></tr>
           </tbody>
         </table>
-      </div>
+      </div> */}
 
       <div className="terms">
         <b>*TERMS &amp; CONDITIONS.</b>

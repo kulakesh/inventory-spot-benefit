@@ -114,9 +114,8 @@ const PaginationTable = () => {
         })
     }
     const handlePrintReceipt = (value) => {
-        navigate(`/user/receipt`, {
-            state: value,
-        })
+        sessionStorage.setItem('invoiceData', JSON.stringify(value))
+        window.open(`/user/receipt`, '_blank')
     }
     if (error) {
         return <>

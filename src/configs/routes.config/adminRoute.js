@@ -94,6 +94,45 @@ const adminRoute = [
         },
     },
     {
+        key: `${ADMIN}:pos.list`, 
+        path: `${ADMIN}/pos/list`, 
+        component: lazy(() => import('@/views/admin/Pos/PosList')),
+        authority: [ADMIN],
+        meta: {
+            header: {
+                title: 'Pos User List',
+            },
+            contained: true,
+            footer: false,
+        },
+    },
+    {
+        key: `${ADMIN}:pos.create`, 
+        path: `${ADMIN}/pos/create`, 
+        component: lazy(() => import('@/views/admin/Pos/PosCreate')),
+        authority: [ADMIN],
+        meta: {
+            header: {
+                title: 'Create Pos User',
+            },
+            contained: true,
+            footer: false,
+        },
+    },
+    {
+        key: `${ADMIN}:pos.edit`, 
+        path: `${ADMIN}/pos/edit/:id`,
+        component: lazy(() => import('@/views/admin/Pos/PosCreate')),
+        authority: [ADMIN],
+        meta: {
+            header: {
+                title: 'Edit Pos User',
+            },
+            contained: true,
+            footer: false,
+        },
+    },
+    {
         key: 'admin.purchase-order.list', 
         path: 'admin/purchase-order/list',
         component: lazy(() => import('@/views/admin/OrderList')),

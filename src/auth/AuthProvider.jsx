@@ -2,9 +2,20 @@ import { useRef, useImperativeHandle, useState, useEffect } from 'react'
 import AuthContext from './AuthContext'
 import appConfig from '@/configs/app.config'
 import { useSessionUser, useToken } from '@/store/authStore'
-import { apiAdminCheck, apiAdminSignIn, apiAdminSignOut, apiUserCheck, apiUserSignIn, apiUserSignOut, apiFranchiseeCheck, apiFranchiseeSignIn, apiFranchiseeSignOut } from '@/services/AuthService'
+import { apiAdminCheck, 
+    apiAdminSignIn, 
+    apiAdminSignOut, 
+    apiUserCheck, 
+    apiUserSignIn, 
+    apiUserSignOut, 
+    apiFranchiseeCheck, 
+    apiFranchiseeSignIn, 
+    apiFranchiseeSignOut,
+    apiPosCheck, 
+    apiPosSignIn, 
+    apiPosSignOut, } from '@/services/AuthService'
 import { REDIRECT_URL_KEY } from '@/constants/app.constant'
-import { ADMIN, USER, FRANCHISEE } from '@/constants/roles.constant'
+import { ADMIN, USER, FRANCHISEE, POS } from '@/constants/roles.constant'
 import { useNavigate } from 'react-router'
 
 const IsolatedNavigator = ({ ref }) => {
@@ -68,6 +79,8 @@ function AuthProvider({ children }) {
                 resp = await apiUserCheck()
             }else if(user?.authority[0] === FRANCHISEE){
                 resp = await apiFranchiseeCheck()
+            }else if(user?.authority[0] === POS){
+                resp = await apiPosCheck()
             }
         }
         if (resp) {
@@ -90,6 +103,8 @@ function AuthProvider({ children }) {
                 resp = await apiUserSignIn(values)   
             }else if(values.authority === FRANCHISEE){
                 resp = await apiFranchiseeSignIn(values)   
+            }else if(values.authority === POS){
+                resp = await apiPosSignIn(values)   
             }
             if (resp?.token) {
                 handleSignIn({ accessToken: resp.token }, resp.user)
@@ -116,6 +131,7 @@ function AuthProvider({ children }) {
             [ADMIN]: '/admin',
             [USER]: '/user/sign-in',
             [FRANCHISEE]: '/franchisee',
+            [POS]: '/pos',
         }
         
         try {
@@ -125,6 +141,8 @@ function AuthProvider({ children }) {
                 await apiUserSignOut()
             }else if(values.authority === FRANCHISEE){
                 await apiFranchiseeSignOut()
+            }else if(values.authority === POS){
+                await apiPosSignOut()
             }
         } finally {
             handleSignOut()

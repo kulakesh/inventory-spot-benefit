@@ -7,6 +7,7 @@ import {
     PiTruck,
     PiHandshake,
     PiWalletLight,
+    PiMoneyThin,
 } from 'react-icons/pi'
 
 const navigationIcon = {
@@ -18,6 +19,7 @@ const navigationIcon = {
     stocktransfer: <PiTruck />,
     franchisee: <PiHandshake />,
     wallet: <PiWalletLight />,
+    pos: <PiMoneyThin />,
 }
 
 export default navigationIcon

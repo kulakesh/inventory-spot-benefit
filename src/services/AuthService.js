@@ -64,6 +64,26 @@ export async function apiFranchiseeSignOut() {
         method: 'post',
     })
 }
+export async function apiPosCheck() {
+    return ApiService.fetchDataWithAxios({
+        url: '/pos-check',
+        method: 'get'
+    })
+}
+export async function apiPosSignIn(data) {
+    return ApiService.fetchDataWithAxios({
+        url: '/pos-sign-in',
+        method: 'post',
+        data,
+    })
+}
+
+export async function apiPosSignOut() {
+    return ApiService.fetchDataWithAxios({
+        url: '/pos-sign-out',
+        method: 'post',
+    })
+}
 export async function apiForgotPassword(data) {
     return ApiService.fetchDataWithAxios({
         url: endpointConfig.forgotPassword,

@@ -1,33 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import '../../assets/styles/pos.css';
+import { useAuth } from '@/auth'
+import appConfig from '@/configs/app.config'
+import ApiService from '@/services/ApiService'
+import Button from '@/components/ui/Button'
+import Notification from '@/components/ui/Notification'
+import toast from '@/components/ui/toast'
 
-const STORE_NAMES = ["Grand Plaza"];
+async function pushData(data) {
+    return ApiService.fetchDataWithAxios({
+        url: '/create-pos-sales',
+        method: 'post',
+        data,
+    })
+}
+
+const STORE_NAMES = ["Spot Benefit"];
 const STORAGE_KEY = "mallpos8";
-
-const DEFAULT_ITEMS = [
-  ["Cotton Tee", 799],
-  ["Denim Jacket", 2499],
-  ["Hoodie", 1599],
-  ["Cap", 499],
-  ["Sneakers", 3299],
-  ["Loafers", 2799],
-  ["Sandals", 1199],
-  ["Socks 3-pack", 349],
-  ["Wrist Watch", 4999],
-  ["Smart Band", 2599],
-  ["Wall Clock", 999],
-  ["Watch Strap", 449],
-  ["Perfume 50ml", 2199],
-  ["Lipstick", 699],
-  ["Face Wash", 349],
-  ["Hair Serum", 899],
-].map(([name, price], index) => ({
-  store: STORE_NAMES[0],
-  sku: `89010${1000 + index}`,
-  name,
-  price,
-  stock: 12,
-}));
 
 const PAYMENT_METHODS = ["cash", "card", "upi", "wallet", "other"];
 
@@ -72,139 +61,170 @@ function Modal({ children, onClose }) {
 }
 
 function App() {
-  const savedData = readSavedData();
+    const { signOut, user } = useAuth()
 
-  const [items, setItems] = useState(savedData.items || DEFAULT_ITEMS);
-  const [sales, setSales] = useState(savedData.sales || []);
-  const [heldBills, setHeldBills] = useState(savedData.held || []);
+    const savedData = readSavedData();
 
-  const [selectedStore, setSelectedStore] = useState(STORE_NAMES[0]);
-  const [activeView, setActiveView] = useState("sale");
-  const [cart, setCart] = useState([]);
-  const [searchText, setSearchText] = useState("");
-  const [message, setMessage] = useState("");
+    const [items, setItems] = useState([]);
+    const [productsLoading, setProductsLoading] = useState(true);
+    const [productsError, setProductsError] = useState("");
+    const [sales, setSales] = useState(savedData.sales || []);
+    const [heldBills, setHeldBills] = useState(savedData.held || []);
 
-  const [discountType, setDiscountType] = useState("%");
-  const [discountValue, setDiscountValue] = useState("");
-  const [customerId, setCustomerId] = useState("");
-  const [customerRecord, setCustomerRecord] = useState(null);
-  const [customerLookupStatus, setCustomerLookupStatus] = useState("idle");
-  const [customerForm, setCustomerForm] = useState({
-    name: "",
-    phone: "",
-    address: "",
-  });
-  const [customerSaving, setCustomerSaving] = useState(false);
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
-  const [receipt, setReceipt] = useState(null);
-  const [heldBillsModalOpen, setHeldBillsModalOpen] = useState(false);
+    const [selectedStore, setSelectedStore] = useState(STORE_NAMES[0]);
+    const [activeView, setActiveView] = useState("sale");
+    const [cart, setCart] = useState([]);
+    const [searchText, setSearchText] = useState("");
+    const [message, setMessage] = useState("");
 
-  const [gstRate, setGstRate] = useState(18);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("cash");
-  const [paymentAmounts, setPaymentAmounts] = useState(createEmptyPayments);
+    const [discountType, setDiscountType] = useState("%");
+    const [discountValue, setDiscountValue] = useState("");
+    const [customerId, setCustomerId] = useState("");
+    const [customerRecord, setCustomerRecord] = useState(null);
+    const [customerResults, setCustomerResults] = useState([]);
+    const [customerLookupStatus, setCustomerLookupStatus] = useState("idle");
+    const [customerForm, setCustomerForm] = useState({
+        name: "",
+        phone: "",
+        address: "",
+    });
+    const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+    const [receipt, setReceipt] = useState(null);
+    const [heldBillsModalOpen, setHeldBillsModalOpen] = useState(false);
 
-  const [currentTime, setCurrentTime] = useState(new Date());
+    const [gstRate, setGstRate] = useState(18);
+    const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("cash");
+    const [paymentAmounts, setPaymentAmounts] = useState(createEmptyPayments);
 
-  const searchInputRef = useRef(null);
-  const discountInputRef = useRef(null);
+    const [currentTime, setCurrentTime] = useState(new Date());
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ items, sales, held: heldBills })
-      );
-    } catch {
-      // Keep the app running if browser storage is unavailable.
-    }
-  }, [items, sales, heldBills]);
+    const searchInputRef = useRef(null);
+    const discountInputRef = useRef(null);
+    const [isSubmiting, setIsSubmiting] = useState(false)
 
-  useEffect(() => {
-    const timerId = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 30000);
+    useEffect(() => {
+        try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ items, sales, held: heldBills })
+        );
+        } catch {
+        // Keep the app running if browser storage is unavailable.
+        }
+    }, [items, sales, heldBills]);
 
-    return () => clearInterval(timerId);
-  }, []);
+    useEffect(() => {
+        const timerId = setInterval(() => {
+        setCurrentTime(new Date());
+        }, 30000);
+
+        return () => clearInterval(timerId);
+    }, []);
+
+    const SHOP_ID = user.skuId
+
+    useEffect(() => {
+        let ignore = false;
+
+        async function fetchProducts() {
+            setProductsLoading(true);
+            setProductsError("");
+
+            try {
+            const response = await fetch(
+                `${appConfig.apiPrefix}/get-shop-product-list/${SHOP_ID}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to fetch products");
+            }
+
+            const result = await response.json();
+
+            if (!ignore) {
+                const products = Array.isArray(result)
+                ? result
+                : result.products || result.items || [];
+
+                setItems(products);
+            }
+            } catch (error) {
+            if (!ignore) {
+                setProductsError(error.message);
+            }
+            } finally {
+            if (!ignore) {
+                setProductsLoading(false);
+            }
+            }
+        }
+
+        fetchProducts();
+
+        return () => {
+            ignore = true;
+        };
+    }, []);
 
   async function searchCustomer() {
     const query = customerId.trim();
   
     if (!query) {
-      showMessage("Enter a phone number or user ID.");
+      showMessage("Enter phone number or User ID");
       return;
     }
   
-    setCustomerRecord(null);
     setCustomerLookupStatus("loading");
   
     try {
       const response = await fetch(
-        `http://localhost:8000/api/cust-get?q=${encodeURIComponent(query)}`
+        `${appConfig.apiPrefix}/cust-get?q=${encodeURIComponent(query)}`
       );
   
       if (!response.ok) throw new Error("Search failed");
   
       const result = await response.json();
   
-      if (result?.customer) {
-        setCustomerRecord(result.customer);
-        setCustomerForm({
-          name: result.customer.name || "",
-          phone: result.customer.phone || "",
-          address: result.customer.address || "",
-        });
-        setCustomerLookupStatus("found");
-      } else {
+      const customers = Array.isArray(result.customer)
+        ? result.customer
+        : result.customer
+            ? [result.customer]
+            : [];
+  
+      setCustomerResults(customers);
+      setCustomerRecord(null);
+  
+      if (customers.length === 0) {
+        const isPhone = /^\d{10}$/.test(query);
+  
+        const newCustomer = {
+          name: "",
+          phone: isPhone ? query : "",
+          address: ""
+        };
+  
+        setCustomerForm(newCustomer);
+        setCustomerRecord(newCustomer);
         setCustomerLookupStatus("not-found");
+      } else {
+        setCustomerLookupStatus("found");
       }
-    } catch {
+  
+    } catch (error) {
       setCustomerLookupStatus("error");
     }
   }
 
-  async function registerCustomer() {
-    const name = customerForm.name.trim();
-    const phone = customerForm.phone.trim();
-    const address = customerForm.address.trim();
-
-    if (!name || !phone || !address) {
-      showMessage("Enter customer name, phone and address.");
-      return;
-    }
-
-    setCustomerSaving(true);
-
-    try {
-      const response = await fetch("http://localhost:8000/api/cust-post", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone, address }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Customer registration failed (${response.status})`);
-      }
-
-      const result = await response.json().catch(() => ({}));
-      const registeredCustomer = result?.customer || result;
-
-      setCustomerRecord({
-        ...registeredCustomer,
-        name: registeredCustomer.name || name,
-        phone: registeredCustomer.phone || phone,
-        address: registeredCustomer.address || address,
-      });
-      setCustomerId(registeredCustomer.user_id || phone);
-      setCustomerLookupStatus("found");
-      showMessage("Customer registered successfully.");
-    } catch (error) {
-      showMessage(
-        "Could not register customer. Check the API server and CORS settings."
-      );
-    } finally {
-      setCustomerSaving(false);
-    }
+  function updateCustomerField(field, value) {
+    setCustomerForm(previous => {
+      const updated = {
+        ...previous,
+        [field]: value,
+      };
+  
+      setCustomerRecord(updated);
+      return updated;
+    });
   }
 
   const storeItems = items.filter((item) => item.store === selectedStore);
@@ -214,33 +234,51 @@ function App() {
     ? storeItems
         .filter(
           (item) =>
-            item.sku.includes(normalizedSearch) ||
+            item.variety.includes(normalizedSearch) ||
             item.name.toLowerCase().includes(normalizedSearch)
         )
         .slice(0, 6)
     : [];
 
   const cartLines = cart.map((cartItem) => ({
-    ...items.find((item) => item.sku === cartItem.sku),
+    ...items.find((item) => item.variety === cartItem.variety),
     qty: cartItem.qty,
   }));
 
-  const subtotal = cartLines.reduce(
+  const grossSubtotal = cartLines.reduce(
     (sum, line) => sum + line.price * line.qty,
     0
-  );
+);
 
-  const enteredDiscount = Number(discountValue) || 0;
-  const discountAmount = Math.min(
-    subtotal,
+const enteredDiscount = Number(discountValue) || 0;
+
+const discountAmount = Math.min(
+    grossSubtotal,
     discountType === "%"
-      ? (subtotal * enteredDiscount) / 100
-      : enteredDiscount
-  );
+        ? (grossSubtotal * enteredDiscount) / 100
+        : enteredDiscount
+);
 
-  const taxableAmount = subtotal - discountAmount;
-  const gstAmount = (taxableAmount * gstRate) / 100;
-  const grandTotal = Math.round(taxableAmount + gstAmount);
+const discountedGross = grossSubtotal - discountAmount;
+
+const gstAmount = cartLines.reduce((total, line) => {
+    const lineTotal = line.price * line.qty;
+
+    const lineDiscount = grossSubtotal > 0
+        ? (discountAmount * lineTotal) / grossSubtotal
+        : 0;
+
+    const discountedLineTotal = lineTotal - lineDiscount;
+    const rate = Number(line.gst) || 0;
+
+    return total + (
+        discountedLineTotal * rate / (100 + rate)
+    );
+}, 0);
+
+const subtotal = discountedGross - gstAmount;
+
+const grandTotal = discountedGross;
 
   const billsForStore = sales.filter(
     (sale) => sale.store === selectedStore
@@ -265,7 +303,7 @@ function App() {
 
   function addItemToCart(item) {
     const existingCartItem = cart.find(
-      (cartItem) => cartItem.sku === item.sku
+      (cartItem) => cartItem.variety === item.variety
     );
     const currentQuantity = existingCartItem ? existingCartItem.qty : 0;
 
@@ -283,7 +321,7 @@ function App() {
     if (existingCartItem) {
       setCart((currentCart) =>
         currentCart.map((cartItem) =>
-          cartItem.sku === item.sku
+          cartItem.variety === item.variety
             ? { ...cartItem, qty: currentQuantity + 1 }
             : cartItem
         )
@@ -291,7 +329,7 @@ function App() {
     } else {
       setCart((currentCart) => [
         ...currentCart,
-        { sku: item.sku, qty: 1 },
+        { variety: item.variety, qty: 1 },
       ]);
     }
   }
@@ -307,7 +345,7 @@ function App() {
     setCart((currentCart) =>
       currentCart
         .map((cartItem) =>
-          cartItem.sku === line.sku
+          cartItem.variety === line.variety
             ? { ...cartItem, qty: newQuantity }
             : cartItem
         )
@@ -319,7 +357,7 @@ function App() {
     if (event.key !== "Enter" || !normalizedSearch) return;
 
     const exactMatch =
-      storeItems.find((item) => item.sku === searchText.trim()) ||
+      storeItems.find((item) => item.variety === searchText.trim()) ||
       (matchingItems.length === 1 ? matchingItems[0] : null);
 
     if (exactMatch) {
@@ -375,13 +413,15 @@ function App() {
     setHeldBillsModalOpen(false);
   }
 
-  function completeSale() {
+  async function completeSale() {
+    setIsSubmiting(true)
     const newSale = {
       id: `R${1000 + sales.length + 1}`,
+      skuId: SHOP_ID,
       time: new Date().toLocaleString("en-IN"),
       store: selectedStore,
       lines: cartLines.map((line) => ({
-        sku: line.sku,
+        variety: line.variety,
         name: line.name,
         price: line.price,
         qty: line.qty,
@@ -394,29 +434,52 @@ function App() {
         card: Number(paymentAmounts.card) || 0,
         upi: Number(paymentAmounts.upi) || 0,
         cash: (Number(paymentAmounts.cash) || 0) - changeDue,
-        other:
-          (Number(paymentAmounts.wallet) || 0) +
-          (Number(paymentAmounts.other) || 0),
+        wallet: Number(paymentAmounts.wallet) || 0,
+        other: Number(paymentAmounts.other) || 0,
       },
       phone: customerRecord?.phone || customerId,
       customer: customerRecord,
+      cashier: user.userName,
       refunded: false,
     };
 
-    setSales((currentSales) => [newSale, ...currentSales]);
+    try{
+        const resp = await pushData(newSale)
+        
+        if (resp) {
+            sessionStorage.setItem('invoiceData', JSON.stringify(resp.invoice.original[0]));
+            toast.push(
+                <Notification type="success">Order Placed!</Notification>,
+                { placement: 'top-center' },
+            )
+            setSales((currentSales) => [newSale, ...currentSales]);
 
-    setItems((currentItems) =>
-      currentItems.map((item) => {
-        const soldLine = cartLines.find((line) => line.sku === item.sku);
-        return soldLine
-          ? { ...item, stock: item.stock - soldLine.qty }
-          : item;
-      })
-    );
+            setItems((currentItems) =>
+            currentItems.map((item) => {
+                const soldLine = cartLines.find((line) => line.variety === item.variety);
+                return soldLine
+                ? { ...item, stock: item.stock - soldLine.qty }
+                : item;
+            })
+            );
 
-    setPaymentModalOpen(false);
-    setReceipt(newSale);
-    resetSale();
+            setPaymentModalOpen(false);
+            setReceipt(newSale);
+            resetSale();
+            // navigate(`/user/invoice2`, {
+            //     state: resp.invoice.original[0],
+            // })
+            
+        }
+    }catch (e) {
+        toast.push(
+            <Notification type="danger">
+                {e?.response?.data?.message || e.message.toString() || e.toString()}
+            </Notification>,
+            { placement: 'top-center' },
+        )
+    }
+    setIsSubmiting(false)
   }
 
   function refundSale(saleToRefund) {
@@ -431,7 +494,7 @@ function App() {
     setItems((currentItems) =>
       currentItems.map((item) => {
         const refundedLine = saleToRefund.lines.find(
-          (line) => line.sku === item.sku
+          (line) => line.variety === item.variety
         );
 
         return refundedLine
@@ -461,20 +524,28 @@ function App() {
       <div className="mid">
         <div className="c">
           <div className="msg">{message}</div>
+            {productsLoading ? (
+            <p>Loading products...</p>
+            ) : productsError ? (
+            <p>{productsError}</p>
+            ) : (
+                <div></div>
+            )}
 
-          <div className="sug">
+            <div className="sug">
             {matchingItems.map((item) => (
-              <button
-                key={item.sku}
+                <button
+                key={item.variety}
                 onClick={() => {
-                  addItemToCart(item);
-                  setSearchText("");
+                    addItemToCart(item);
+                    setSearchText("");
                 }}
-              >
-                {item.name} · {formatCurrency(item.price)} · {item.stock} left
-              </button>
+                >
+                {/* {item.name} · {formatCurrency(item.price)} · {item.stock} left */}
+                {item.name} · {formatCurrency(item.price)}
+                </button>
             ))}
-          </div>
+            </div>
 
           <div className="card tb">
             <div className="row h">
@@ -487,10 +558,10 @@ function App() {
 
             {cartLines.length ? (
               cartLines.map((line) => (
-                <div className="row" key={line.sku}>
+                <div className="row" key={line.variety}>
                   <span>
                     {line.name}
-                    <div className="mut">{line.sku}</div>
+                    <div className="mut">{line.variety}</div>
                   </span>
 
                   <span>{formatCurrency(line.price)}</span>
@@ -513,7 +584,7 @@ function App() {
                     onClick={() =>
                       setCart((currentCart) =>
                         currentCart.filter(
-                          (cartItem) => cartItem.sku !== line.sku
+                          (cartItem) => cartItem.variety !== line.variety
                         )
                       )
                     }
@@ -531,33 +602,120 @@ function App() {
 
           <div className="card">
             <b>Customer phone / user ID</b>
+            <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            width: "100%"
+            }}>
             <input
-              style={{ marginTop: 8 }}
-              placeholder="Enter phone number or user id"
-              value={customerId}
-              onChange={(event) => setCustomerId(event.target.value)}
+                type="text"
+                placeholder="Enter phone number or User ID"
+                value={customerId}
+                onChange={(event) => {
+                setCustomerId(event.target.value);
+                setCustomerRecord(null);
+                setCustomerLookupStatus("idle");
+                }}
+                style={{
+                flex: 1,
+                minWidth: 0,
+                padding: "10px 12px"
+                }}
             />
+
             <button
-            onClick={searchCustomer}
-            disabled={customerLookupStatus === "loading"}
+                type="button"
+                onClick={searchCustomer}
+                disabled={customerLookupStatus === "loading"}
+                style={{
+                whiteSpace: "nowrap",
+                padding: "10px 18px",
+                backgroundColor: "#007bff",
+                color: "#fff",
+                border: "none",
+                }}
             >
-            {customerLookupStatus === "loading"
+                {customerLookupStatus === "loading"
                 ? "Searching..."
                 : "Search Customer"}
             </button>
+            </div>
             {customerLookupStatus === "loading" && (
               <div className="mut" style={{ marginTop: 8 }}>
                 Searching customer...
               </div>
             )}
 
-            {customerLookupStatus === "found" && customerRecord && (
-              <div className="mut" style={{ marginTop: 8 }}>
-                <b>{customerRecord.name}</b>
-                <div>{customerRecord.user_id || "Customer"} · {customerRecord.phone}</div>
-                {customerRecord.address && <div>{customerRecord.address}</div>}
-              </div>
-            )}
+            {customerResults.length > 0 && (
+  <div style={{ marginTop: "15px" }}>
+    <h4>Select Customer</h4>
+
+    <div style={{
+      display: "flex",
+      flexWrap: "wrap",
+      gap: "12px"
+    }}>
+      {customerResults.map(customer => {
+        const isSelected =
+          customerRecord?.id === customer.id;
+
+        return (
+          <div
+            key={customer.id}
+            onClick={() => {
+              setCustomerRecord(customer);
+
+              setCustomerForm({
+                name: customer.name || "",
+                phone: customer.phone || "",
+                address: customer.address || ""
+              });
+
+              setCustomerLookupStatus("selected");
+            }}
+            style={{
+              flex: "1 1 220px",
+              maxWidth: "320px",
+              padding: "14px",
+              border: isSelected
+                ? "2px solid #2563eb"
+                : "1px solid #ddd",
+              background: isSelected
+                ? "#eff6ff"
+                : "#fff",
+              borderRadius: "8px",
+              cursor: "pointer",
+              position: "relative",
+              color: isSelected ? "#2563eb" : "#000"
+            }}
+          >
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "8px",
+              color: isSelected ? "#2563eb" : "#000"
+            }}>
+              <strong>{customer.user_id}</strong>
+
+              <span style={{
+                color: isSelected ? "#2563eb" : "#999",
+                fontWeight: "bold"
+              }}>
+                {isSelected ? "✓ Selected" : "○ Select"}
+              </span>
+            </div>
+
+            <div>Name: {customer.name || "-"}</div>
+            <div>Phone: {customer.phone || "-"}</div>
+            <div>Address: {customer.address || "-"}</div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+)}
 
             {customerLookupStatus === "not-found" && (
               <div style={{ marginTop: 12 }}>
@@ -567,7 +725,7 @@ function App() {
                   placeholder="Customer name"
                   value={customerForm.name}
                   onChange={(event) =>
-                    setCustomerForm((current) => ({ ...current, name: event.target.value }))
+                    updateCustomerField("name", event.target.value)
                   }
                 />
                 <input
@@ -576,7 +734,7 @@ function App() {
                   inputMode="tel"
                   value={customerForm.phone}
                   onChange={(event) =>
-                    setCustomerForm((current) => ({ ...current, phone: event.target.value }))
+                    updateCustomerField("phone", event.target.value)
                   }
                 />
                 <input
@@ -584,16 +742,9 @@ function App() {
                   placeholder="Address"
                   value={customerForm.address}
                   onChange={(event) =>
-                    setCustomerForm((current) => ({ ...current, address: event.target.value }))
+                    updateCustomerField("address", event.target.value)
                   }
                 />
-                <button
-                  style={{ marginTop: 8 }}
-                  disabled={customerSaving}
-                  onClick={registerCustomer}
-                >
-                  {customerSaving ? "Registering..." : "Register customer"}
-                </button>
               </div>
             )}
 
@@ -636,6 +787,7 @@ function App() {
                     onChange={(event) =>
                       setDiscountValue(event.target.value)
                     }
+                    disabled={true}
                   />
                   <button
                     onClick={() =>
@@ -651,7 +803,7 @@ function App() {
               </div>
 
               <div className="fl">
-                <span>GST {gstRate}%</span>
+                <span>GST</span>
                 <b>{formatCurrency(gstAmount)}</b>
               </div>
             </div>
@@ -737,12 +889,12 @@ function App() {
         {storeItems.map((item) => (
           <div
             className="fl"
-            key={item.sku}
+            key={item.variety}
             style={{ padding: "6px 0" }}
           >
             <span>
               {item.name}
-              <div className="mut">{item.sku}</div>
+              <div className="mut">{item.variety}</div>
             </span>
 
             <span className={item.stock <= 3 ? "bad" : ""}>
@@ -753,7 +905,7 @@ function App() {
               onClick={() =>
                 setItems((currentItems) =>
                   currentItems.map((currentItem) =>
-                    currentItem.sku === item.sku
+                    currentItem.variety === item.variety
                       ? { ...currentItem, stock: currentItem.stock + 10 }
                       : currentItem
                   )
@@ -849,7 +1001,7 @@ function App() {
     <div className="app">
       <div className="nav">
         <div className="br">
-          Grand Plaza
+          Spot Benefit
           <br />
           Shopping Mall
         </div>
@@ -873,7 +1025,7 @@ function App() {
               className="scan"
               autoFocus
               value={searchText}
-              placeholder="Scan barcode or type name / SKU, then Enter"
+              placeholder="Scan barcode or type name then Enter"
               onChange={(event) => setSearchText(event.target.value)}
               onKeyDown={handleProductSearchKeyDown}
             />
@@ -893,7 +1045,12 @@ function App() {
             })}
           </span>
 
-          <span className="mut">Cashier: John</span>
+          <span className="mut">Cashier: {user.userName}</span>
+            <button onClick={() => {
+                signOut({authority: user.authority[0]})
+            }}>
+                Log Out
+            </button>
         </div>
 
         {views[activeView]()}
@@ -919,9 +1076,9 @@ function App() {
             More · Held ({heldBills.length})
           </button>
 
-          <div className="tt">
+          {/* <div className="tt">
             Total Sales Today: {formatCurrency(totalSalesToday)}
-          </div>
+          </div> */}
         </div>
       </div>
 
@@ -958,7 +1115,7 @@ function App() {
                 <input
                   style={{ width: 120 }}
                   inputMode="decimal"
-                  value={paymentAmounts[method]}
+                  value={Math.round(paymentAmounts[method])}
                   onChange={(event) =>
                     setPaymentAmounts((currentAmounts) => ({
                       ...currentAmounts,
@@ -987,14 +1144,17 @@ function App() {
             </b>
           </div>
 
-          <button
-            className="go"
-            disabled={totalPaid < grandTotal}
-            style={{ opacity: totalPaid < grandTotal ? 0.5 : 1 }}
-            onClick={completeSale}
-          >
-            Complete sale
-          </button>
+          <Button
+                className="go"
+                disabled={totalPaid < grandTotal}
+                style={{ opacity: totalPaid < grandTotal ? 0.5 : 1 }}
+                loading={isSubmiting}
+                onClick={completeSale}
+                variant="solid"
+                type="submit"
+            >
+                Complete sale
+            </Button>
         </Modal>
       )}
 
@@ -1007,7 +1167,7 @@ function App() {
             <div className="mut">{receipt.time}</div>
 
             {receipt.lines.map((line) => (
-              <div className="fl" key={line.sku}>
+              <div className="fl" key={line.variety}>
                 <span>
                   {line.qty} × {line.name}
                 </span>
@@ -1029,7 +1189,7 @@ function App() {
           </div>
 
           <div className="g2">
-            <button onClick={() => window.print()}>Print</button>
+            <button onClick={() => window.open(`/pos/receipt`, '_blank')}>Print</button>
             <button
               className="go"
               style={{ minHeight: 48, fontSize: 16 }}
