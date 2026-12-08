@@ -16,6 +16,7 @@ import Loading from '@/components/shared/Loading'
 import { useParams, useNavigate } from 'react-router'
 import { PiWarehouseDuotone } from 'react-icons/pi'
 import SkuSection from '../../user/Transfer/components/SkuSection'
+import Select from '@/components/ui/Select'
 
 async function apiGetSku(){
     return ApiService.fetchDataWithAxios({
@@ -23,8 +24,13 @@ async function apiGetSku(){
         method: 'get',
     })
 }
+const roleOptions = [
+    { value: 'sales', label: 'Sales Person' },
+    { value: 'cashier', label: 'Cashier' },
+]
 const validationSchema = (id) => {
     return z.object({
+        role: z.string().min(4, 'Role Required'),
         name: z.string().min(4, 'Name Required'),
         email: z.string().nullish(),
         phone: z.string().nullish(),
@@ -96,6 +102,7 @@ const Pos = () => {
         control,
     } = useForm({
         defaultValues: {
+            role: '',
             name: '',
             email: '',
             phone: '',
@@ -155,7 +162,27 @@ const Pos = () => {
                     )}
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            
+                            <FormItem
+                                asterisk
+                                label="Role"
+                                invalid={Boolean(errors.role)}
+                                errorMessage={errors.role?.message}
+                            >
+                                <Controller
+                                    name="role"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <Select
+                                            options={roleOptions}
+                                            {...field}
+                                            value={roleOptions.filter((option) => option.value === field.value)}
+                                            onChange={(option) =>
+                                                field.onChange(option?.value)
+                                            }
+                                        />
+                                    )}
+                                />
+                            </FormItem>
                             <FormItem
                                 asterisk
                                 label="Name"

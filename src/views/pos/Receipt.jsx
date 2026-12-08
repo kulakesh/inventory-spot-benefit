@@ -1,4 +1,4 @@
-import React from "react";
+import React, {useEffect} from "react";
 import '../../assets/styles/receipt.css';
 import dayjs from 'dayjs'
 
@@ -62,13 +62,36 @@ export default function Receipt() {
   const sale = JSON.parse(sessionStorage.getItem('invoiceData'));
   const shop = DEFAULT_SHOP
   const cashier = sale.cashier || "N/A"
-  console.log("sale", sale);
-  
   
   const totalQty = sale.items.reduce((a, l) => a + l.quantity, 0);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      window.print();
+    }, 500);
+  
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <div className="rcpt">
+        <div className="w-full px-4 print:hidden flex justify-between items-center mt-3 mb-4">
+        <button
+            type="button"
+            className="bg-green-600 hover:bg-green-700 text-white text-sm font-medium py-2 px-5 rounded shadow-sm transition cursor-pointer"
+            onClick={() => window.print()}
+        >
+            🖨 Print
+        </button>
+
+        <button
+            type="button"
+            className="bg-red-600 hover:bg-red-700 text-white text-sm font-medium py-2 px-5 rounded shadow-sm transition cursor-pointer"
+            onClick={() => window.close()}
+        >
+            ✕ Close
+        </button>
+        </div>
       <div className="ctr">
         <b>{shop.name}</b>
         <div>{shop.sub}</div>

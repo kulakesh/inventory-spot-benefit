@@ -45,7 +45,7 @@
     background: var(--bg);
     color: var(--ink);
   }
-  button {
+  .pos-button {
     font: inherit;
     cursor: pointer;
     color: var(--ink);
@@ -348,5 +348,6 @@
     .rc {
       display: block !important;
     }
+    .no-print { display:none; }
   }
   

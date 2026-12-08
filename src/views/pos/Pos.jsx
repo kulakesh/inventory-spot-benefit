@@ -17,7 +17,7 @@ async function pushData(data) {
 }
 
 const STORE_NAMES = ["Spot Benefit"];
-const STORAGE_KEY = "mallpos8";
+const HELD_BILLS_STORAGE_KEY = "mallpos_held_bills";
 
 const PAYMENT_METHODS = ["cash", "card", "upi", "wallet", "other"];
 
@@ -25,8 +25,6 @@ const NAVIGATION_ITEMS = [
   ["sale", "Sales"],
   ["returns", "Returns"],
   ["reports", "Reports"],
-  ["inventory", "Inventory"],
-  ["settings", "Settings"],
 ];
 
 const createEmptyPayments = () => ({
@@ -43,12 +41,14 @@ const formatCurrency = (amount) =>
 const capitalize = (value) =>
   value.charAt(0).toUpperCase() + value.slice(1);
 
-function readSavedData() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    return {};
-  }
+function readHeldBills() {
+    try {
+        return JSON.parse(
+            localStorage.getItem(HELD_BILLS_STORAGE_KEY)
+        ) || [];
+    } catch {
+        return [];
+    }
 }
 
 function Modal({ children, onClose }) {
@@ -64,13 +64,12 @@ function Modal({ children, onClose }) {
 function App() {
     const { signOut, user } = useAuth()
 
-    const savedData = readSavedData();
-
     const [items, setItems] = useState([]);
     const [productsLoading, setProductsLoading] = useState(true);
     const [productsError, setProductsError] = useState("");
-    const [sales, setSales] = useState(savedData.sales || []);
-    const [heldBills, setHeldBills] = useState(savedData.held || []);
+
+    const [sales, setSales] = useState([]);
+    const [heldBills, setHeldBills] = useState(readHeldBills);
 
     const [selectedStore, setSelectedStore] = useState(STORE_NAMES[0]);
     const [activeView, setActiveView] = useState("sale");
@@ -105,14 +104,14 @@ function App() {
 
     useEffect(() => {
         try {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify({ items, sales, held: heldBills })
-        );
+            localStorage.setItem(
+                HELD_BILLS_STORAGE_KEY,
+                JSON.stringify(heldBills)
+            );
         } catch {
-        // Keep the app running if browser storage is unavailable.
+            console.error("Unable to save held bills");
         }
-    }, [items, sales, heldBills]);
+    }, [heldBills]);
 
     useEffect(() => {
         const timerId = setInterval(() => {
@@ -374,43 +373,65 @@ const grandTotal = discountedGross;
     setDiscountValue("");
     setCustomerId("");
     setCustomerRecord(null);
+    setCustomerResults([]); // Clear old Select Customer cards
     setCustomerLookupStatus("idle");
     setCustomerForm({ name: "", phone: "", address: "" });
     setSearchText("");
     setMessage("");
 
     setTimeout(() => {
-      if (searchInputRef.current) {
+        if (searchInputRef.current) {
         searchInputRef.current.focus();
-      }
+        }
     }, 50);
   }
 
   function holdCurrentSale() {
     if (!cart.length) return;
-
+  
     setHeldBills((currentBills) => [
       ...currentBills,
       {
         id: Date.now(),
         store: selectedStore,
-        cart,
-        phone: customerRecord?.phone || customerId,
+        cart: cart,
+        phone: customerId,
         customer: customerRecord,
+        customerResults: customerResults,
+        customerForm: customerForm,
       },
     ]);
-
+  
     resetSale();
   }
 
   function resumeHeldBill(heldBill) {
     setSelectedStore(heldBill.store);
     setCart(heldBill.cart);
-    setCustomerId(heldBill.phone);
+  
+    setCustomerId(heldBill.phone || "");
     setCustomerRecord(heldBill.customer || null);
+  
+    // Restore customer search results
+    setCustomerResults(heldBill.customerResults || []);
+  
+    // Restore customer form
+    setCustomerForm(
+      heldBill.customerForm || {
+        name: "",
+        phone: "",
+        address: "",
+      }
+    );
+  
+    setCustomerLookupStatus(
+      heldBill.customer ? "selected" : "idle"
+    );
+  
     setHeldBills((currentBills) =>
       currentBills.filter((bill) => bill.id !== heldBill.id)
     );
+  
     setHeldBillsModalOpen(false);
   }
 
@@ -456,7 +477,6 @@ const grandTotal = discountedGross;
                 <Notification type="success">Order Placed!</Notification>,
                 { placement: 'top-center' },
             )
-            setSales((currentSales) => [newSale, ...currentSales]);
 
             setItems((currentItems) =>
             currentItems.map((item) => {
@@ -539,6 +559,7 @@ const grandTotal = discountedGross;
             <div className="sug">
             {matchingItems.map((item) => (
                 <button
+                className="pos-button"
                 key={item.variety}
                 onClick={() => {
                     addItemToCart(item);
@@ -571,11 +592,11 @@ const grandTotal = discountedGross;
                   <span>{formatCurrency(line.price)}</span>
 
                   <span className="q">
-                    <button onClick={() => changeCartQuantity(line, -1)}>
+                    <button className="pos-button" onClick={() => changeCartQuantity(line, -1)}>
                       −
                     </button>
                     {line.qty}
-                    <button onClick={() => changeCartQuantity(line, 1)}>
+                    <button className="pos-button"onClick={() => changeCartQuantity(line, 1)}>
                       +
                     </button>
                   </span>
@@ -583,7 +604,7 @@ const grandTotal = discountedGross;
                   <b>{formatCurrency(line.price * line.qty)}</b>
 
                   <button
-                    className="x"
+                    className="x pos-button"
                     aria-label={`Remove ${line.name}`}
                     onClick={() =>
                       setCart((currentCart) =>
@@ -605,7 +626,7 @@ const grandTotal = discountedGross;
           </div>
 
           <div className="card">
-            <b>Customer phone / user ID</b>
+            <b>Customer Phone / User ID</b>
             <div style={{
             display: "flex",
             alignItems: "center",
@@ -629,6 +650,7 @@ const grandTotal = discountedGross;
             />
 
             <button
+                className="pos-button"
                 type="button"
                 onClick={searchCustomer}
                 disabled={customerLookupStatus === "loading"}
@@ -764,7 +786,7 @@ const grandTotal = discountedGross;
           <div className="sp">
             <div className="t">
               <span>Current Sale</span>
-              <button onClick={resetSale}>Clear All</button>
+              <button className="pos-button" onClick={resetSale}>Clear All</button>
             </div>
 
             <div className="b">
@@ -794,6 +816,7 @@ const grandTotal = discountedGross;
                     disabled={true}
                   />
                   <button
+                    className="pos-button"
                     onClick={() =>
                       setDiscountType((currentType) =>
                         currentType === "%" ? "₹" : "%"
@@ -819,7 +842,7 @@ const grandTotal = discountedGross;
           </div>
 
           <button
-            className="go"
+            className="pos-button go"
             disabled={!cart.length}
             style={{ opacity: cart.length ? 1 : 0.5 }}
             onClick={openPaymentModal}
@@ -830,8 +853,8 @@ const grandTotal = discountedGross;
           <div className="pm">
             {PAYMENT_METHODS.map((method) => (
               <button
+                className={selectedPaymentMethod === method ? "on2 pos-button" : "pos-button"}
                 key={method}
-                className={selectedPaymentMethod === method ? "on2" : ""}
                 onClick={() => setSelectedPaymentMethod(method)}
               >
                 {capitalize(method)}
@@ -873,7 +896,7 @@ const grandTotal = discountedGross;
               {sale.refunded ? (
                 <span className="bad">Refunded</span>
               ) : (
-                <button onClick={() => refundSale(sale)}>Refund</button>
+                <button className="pos-button" onClick={() => refundSale(sale)}>Refund</button>
               )}
             </div>
           ))
@@ -884,77 +907,17 @@ const grandTotal = discountedGross;
     );
   }
 
-  function renderInventoryView() {
-    return renderContentRows(
-      <div className="mut">
-        Stock for {selectedStore} (red = low)
-      </div>,
-      <div className="card">
-        {storeItems.map((item) => (
-          <div
-            className="fl"
-            key={item.variety}
-            style={{ padding: "6px 0" }}
-          >
-            <span>
-              {item.name}
-              <div className="mut">{item.variety}</div>
-            </span>
-
-            <span className={item.stock <= 3 ? "bad" : ""}>
-              {item.stock} in stock
-            </span>
-
-            <button
-              onClick={() =>
-                setItems((currentItems) =>
-                  currentItems.map((currentItem) =>
-                    currentItem.variety === item.variety
-                      ? { ...currentItem, stock: currentItem.stock + 10 }
-                      : currentItem
-                  )
-                )
-              }
-            >
-              +10
-            </button>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   function renderReportsView() {
     return (
         <SalesList />
     );
   }
 
-  function renderSettingsView() {
-    return renderContentRows(
-      <div className="card fl">
-        <span>GST rate (%)</span>
-        <input
-          style={{ width: 100 }}
-          inputMode="decimal"
-          value={gstRate}
-          onChange={(event) =>
-            setGstRate(Number(event.target.value) || 0)
-          }
-        />
-      </div>,
-      <div className="mut">
-        Staff login, printer and database settings are not built yet.
-      </div>
-    );
-  }
 
   const views = {
     sale: renderSaleView,
     returns: renderReturnsView,
     reports: renderReportsView,
-    inventory: renderInventoryView,
-    settings: renderSettingsView,
   };
 
   const activeNavigationItem = NAVIGATION_ITEMS.find(
@@ -972,8 +935,8 @@ const grandTotal = discountedGross;
 
         {NAVIGATION_ITEMS.map(([viewName, label]) => (
           <button
+            className={activeView === viewName ? "pos-button on" : "pos-button"}
             key={viewName}
-            className={activeView === viewName ? "on" : ""}
             onClick={() => setActiveView(viewName)}
           >
             {label}
@@ -1010,7 +973,7 @@ const grandTotal = discountedGross;
           </span>
 
           <span className="mut">Cashier: {user.userName}</span>
-            <button onClick={() => {
+            <button className="pos-button" onClick={() => {
                 signOut({authority: user.authority[0]})
             }}>
                 Log Out
@@ -1020,10 +983,11 @@ const grandTotal = discountedGross;
         {views[activeView]()}
 
         <div className="ft">
-          <button onClick={holdCurrentSale}>Hold</button>
-          <button onClick={resetSale}>Void</button>
+          <button className="pos-button" onClick={holdCurrentSale}>Hold</button>
+          <button className="pos-button" onClick={resetSale}>Void</button>
 
           <button
+            className="pos-button"
             onClick={() => {
               setActiveView("sale");
               setTimeout(() => {
@@ -1036,7 +1000,7 @@ const grandTotal = discountedGross;
             Discount
           </button>
 
-          <button onClick={() => setHeldBillsModalOpen(true)}>
+          <button className="pos-button" onClick={() => setHeldBillsModalOpen(true)}>
             More · Held ({heldBills.length})
           </button>
 
@@ -1056,7 +1020,7 @@ const grandTotal = discountedGross;
                 <span>
                   {heldBill.store} · {heldBill.cart.length} line(s)
                 </span>
-                <button onClick={() => resumeHeldBill(heldBill)}>
+                <button className="pos-button" onClick={() => resumeHeldBill(heldBill)}>
                   Resume
                 </button>
               </div>
@@ -1088,7 +1052,7 @@ const grandTotal = discountedGross;
                   }
                 />
 
-                <button onClick={() => setFullPaymentForMethod(method)}>
+                <button className="pos-button" onClick={() => setFullPaymentForMethod(method)}>
                   Full
                 </button>
               </span>
@@ -1109,9 +1073,9 @@ const grandTotal = discountedGross;
           </div>
 
           <Button
-                className="go"
-                disabled={totalPaid < grandTotal}
-                style={{ opacity: totalPaid < grandTotal ? 0.5 : 1 }}
+                className="pos-butto go"
+                disabled={Math.round(totalPaid) < Math.round(grandTotal)}
+                style={{ opacity: Math.round(totalPaid) < Math.round(grandTotal) ? 0.5 : 1 }}
                 loading={isSubmiting}
                 onClick={completeSale}
                 variant="solid"
@@ -1153,9 +1117,9 @@ const grandTotal = discountedGross;
           </div>
 
           <div className="g2">
-            <button onClick={() => window.open(`/pos/receipt`, '_blank')}>Print</button>
+            <button className="pos-button" onClick={() => window.open(`/pos/receipt`, '_blank')}>Print</button>
             <button
-              className="go"
+              className="pos-button go"
               style={{ minHeight: 48, fontSize: 16 }}
               onClick={() => setReceipt(null)}
             >
