@@ -6,6 +6,7 @@ import ApiService from '@/services/ApiService'
 import Button from '@/components/ui/Button'
 import Notification from '@/components/ui/Notification'
 import toast from '@/components/ui/toast'
+import SalesList from './SalesList'
 
 async function pushData(data) {
     return ApiService.fetchDataWithAxios({
@@ -439,7 +440,10 @@ const grandTotal = discountedGross;
       },
       phone: customerRecord?.phone || customerId,
       customer: customerRecord,
-      cashier: user.userName,
+      cashier: {
+        id: user.id,
+        username: user.userName
+      },
       refunded: false,
     };
 
@@ -922,47 +926,7 @@ const grandTotal = discountedGross;
 
   function renderReportsView() {
     return (
-      <div className="mid">
-        <div className="c">
-          <div className="g2">
-            {STORE_NAMES.map((storeName) => {
-              const storeSales = sales.filter(
-                (sale) =>
-                  sale.store === storeName && !sale.refunded
-              );
-
-              const getPaymentTotal = (method) =>
-                formatCurrency(
-                  storeSales.reduce(
-                    (sum, sale) => sum + (sale.pay[method] || 0),
-                    0
-                  )
-                );
-
-              return (
-                <div className="card" key={storeName}>
-                  <b>{storeName}</b>
-                  <div className="big">
-                    {formatCurrency(
-                      storeSales.reduce(
-                        (sum, sale) => sum + sale.total,
-                        0
-                      )
-                    )}
-                  </div>
-                  <div className="mut">
-                    {storeSales.length} bills · Cash {getPaymentTotal("cash")}
-                    {" · Card "}
-                    {getPaymentTotal("card")} · UPI {getPaymentTotal("upi")}
-                    {" · Other "}
-                    {getPaymentTotal("other")}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+        <SalesList />
     );
   }
 

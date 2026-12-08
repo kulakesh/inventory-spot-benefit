@@ -62,6 +62,8 @@ export default function Receipt() {
   const sale = JSON.parse(sessionStorage.getItem('invoiceData'));
   const shop = DEFAULT_SHOP
   const cashier = sale.cashier || "N/A"
+  console.log("sale", sale);
+  
   
   const totalQty = sale.items.reduce((a, l) => a + l.quantity, 0);
 
