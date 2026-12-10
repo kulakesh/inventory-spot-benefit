@@ -4,15 +4,15 @@ import dayjs from 'dayjs'
 
 // Edit these with your real shop details.
 export const DEFAULT_SHOP = {
-  name: "Spot Benefit",
-  sub: "Moran Shopping Mall",
-  address: ["Address 1,2,3", "Moran, Assam, India"],
-  phone: "91XXXXXXXXXX",
-  pin: "000000",
-  email: "store@example.com",
-  gstin: "7EXAMPLE1234X1Z5",
+  name: "Spot Benefit Shopping Mart",
+  sub: "Moran",
+  address: ["AT Road, Moran", "-"],
+  phone: "919954364004",
+  pin: "785670",
+  email: "spotbenefitmkt@gmail.com",
+  gstin: "18AFYFS2414P1Z2",
   terms: [
-    "Goods once sold will not be taken back or exchanged without the bill.",
+    "Customers are permitted to exchange or return products within 3 days from the date of purchase. The original purchase bill must be presented at the time of exchange or return. All products must be returned in their original condition, with price tags intact.",
     "Please check the items before leaving the counter.",
   ],
 };
@@ -62,6 +62,8 @@ export default function Receipt() {
   const sale = JSON.parse(sessionStorage.getItem('invoiceData'));
   const shop = DEFAULT_SHOP
   const cashier = sale.cashier || "N/A"
+//   console.log('sale', sale);
+  
   
   const totalQty = sale.items.reduce((a, l) => a + l.quantity, 0);
 
@@ -72,7 +74,43 @@ export default function Receipt() {
   
     return () => clearTimeout(timer);
   }, []);
-
+  const toNumber = (value) =>
+    Number(String(value).replace(/,/g, "")) || 0;
+  const gstSummary = Object.values(
+    sale.items.reduce((acc, item) => {
+      const gst = toNumber(item.tax);
+      const taxable = toNumber(item.gross);
+      
+      const taxAmount = toNumber(item.igst);
+  
+      if (!acc[gst]) {
+        acc[gst] = {
+          gst: gst,
+          taxable: 0,
+          cgst: 0,
+          sgst: 0,
+          cess: 0
+        };
+      }
+  
+      acc[gst].taxable += taxable;
+  
+      // Assuming intra-state GST
+      acc[gst].cgst += taxAmount / 2;
+      acc[gst].sgst += taxAmount / 2;
+  
+      return acc;
+    }, {})
+  ).map(item => ({
+    GST: item.gst + "%",
+    Taxable: item.taxable.toFixed(2),
+    CGST: item.cgst.toFixed(2),
+    SGST: item.sgst.toFixed(2),
+    CESS: item.cess.toFixed(2)
+  }));
+  
+  console.log(gstSummary);
+  
   return (
     <div className="rcpt">
         <div className="w-full px-4 print:hidden flex justify-between items-center mt-3 mb-4">
@@ -96,8 +134,8 @@ export default function Receipt() {
         <b>{shop.name}</b>
         <div>{shop.sub}</div>
         {shop.address.map((line) => <div key={line}>{line}</div>)}
-        <div>PH: {shop.phone}</div>
         <div>PIN No.: {shop.pin}</div>
+        <div>PH: {shop.phone}</div>
         <div>E-Mail: {shop.email}</div>
         <div>{shop.cin}</div>
         <div>GSTIN No: {shop.gstin}</div>
@@ -109,13 +147,13 @@ export default function Receipt() {
       <div>Date : {dayjs.unix(sale.created_at).format('D MMM, YYYY h:mm a')}</div>
       <div>Cashier: {cashier}</div>
       <div>Tax Invoice No: {sale.id}</div>
-      <hr />
+      {/* <hr /> */}
       {sale.phone ? <div>Customer Mobile: {sale.phone}</div> : null}
       {/* <div>Payment Ref Details: N/A</div> */}
       <hr />
 
       <div className="rg hd">
-        <span>SI</span><span>Item</span><span>Qty</span><span>Rate</span><span>GST</span><span>Amount</span>
+        <span>SI</span><span>Item</span><span>Qty</span><span>Mrp</span><span>Rate</span><span>Amount</span>
       </div>
       {sale.items.map((l, i) => (
         <div className="it" key={l.id}>
@@ -123,19 +161,19 @@ export default function Receipt() {
             <span>{i + 1}</span>
             <span>{l.name.toUpperCase()}</span>
             <span>{l.quantity}</span>
+            <span>{l.mrp}</span>
             <span>{l.rate}</span>
-            <span>{l.igst}</span>
             <span>{l.amount}</span>
           </div>
           <div className="rg sub">
             <span />
             <span>{l.id}</span>
             <span style={{ gridColumn: "3 / 6" }}>{l.hsn}</span>
-            <span>SM:0</span>
+            {/* <span>SM:0</span> */}
           </div>
         </div>
       ))}
-      <hr />
+      {/* <hr /> */}
       <Row left={`Total : ${totalQty.toFixed(2)}`} right={sale.amount} className="b" />
       <div className="mut2">{amountInWords(Math.round(sale.amount))}</div>
 
@@ -149,19 +187,21 @@ export default function Receipt() {
       <Row left="Before TAX Amount :" right={sale.gross_total} className="b" />
       <Row left="GST:" right={money(sale.igst_total)} className="b" />
       <Row left="Net Payable :" right={money(Math.round(sale.amount))} className="b t2" />
-{/* 
+
       <div className="box">
         <div>GST Summary</div>
         <table>
           <thead>
-            <tr>{["Description", "Taxable", "CGST", "SGST", "ESS"].map((h) => <th key={h}>{h}</th>)}</tr>
+            <tr><th>Description</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>CESS</th></tr>
           </thead>
           <tbody>
-            <tr><td>GST {rate}%</td><td>{money(taxable)}</td><td>{money(half)}</td><td>{money(half)}</td><td>0.00</td></tr>
-            <tr className="b"><td>Totals:</td><td>{money(taxable)}</td><td>{money(half)}</td><td>{money(half)}</td><td>0.00</td></tr>
+            {gstSummary.map((g) => (
+                <tr><td>GST {g.GST}</td><td>{money(g.Taxable)}</td><td>{money(g.CGST)}</td><td>{money(g.SGST)}</td><td>0.00</td></tr>
+            ))}
+            <tr className="b"><td>Totals:</td><td>{sale.gross_total}</td><td>{money(toNumber(sale.igst_total) / 2)}</td><td>{money(toNumber(sale.igst_total) / 2)}</td><td>0.00</td></tr>
           </tbody>
         </table>
-      </div> */}
+      </div>
 
       <div className="terms">
         <b>*TERMS &amp; CONDITIONS.</b>
