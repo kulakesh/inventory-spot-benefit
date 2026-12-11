@@ -177,9 +177,9 @@ const PaginationTable = () => {
                 <THead>
                     <Tr>
                         <Th>Sl No</Th>
+                        <Th>Invoice No</Th>
                         <Th>Name</Th>
                         <Th>Phone</Th>
-                        <Th>City</Th>
                         <Th>Amount</Th>
                         <Th>Items</Th>
                         <Th>Date</Th>
@@ -199,9 +199,9 @@ const PaginationTable = () => {
                         return (
                             <Tr key={row.original.id}>
                                 <Td>{row.index + 1}</Td>
+                                <Td>{row.original.id}</Td>
                                 <Td className={row.original.myshopee_order_id ? 'text-blue-500' : ''}>{row.original.name}</Td>
                                 <Td>{row.original.phone}</Td>
-                                <Td>{row.original.city}</Td>
                                 <Td>{row.original.amount}</Td>
                                 <Td>
                                     <div className="flex items-center">

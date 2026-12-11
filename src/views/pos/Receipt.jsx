@@ -109,8 +109,6 @@ export default function Receipt() {
     CESS: item.cess.toFixed(2)
   }));
   
-  console.log(gstSummary);
-  
   return (
     <div className="rcpt">
         <div className="w-full px-4 print:hidden flex justify-between items-center mt-3 mb-4">
@@ -147,7 +145,7 @@ export default function Receipt() {
       <div>Date : {dayjs.unix(sale.created_at).format('D MMM, YYYY h:mm a')}</div>
       <div>Cashier: {cashier}</div>
       <div>Tax Invoice No: {sale.id}</div>
-      {/* <hr /> */}
+      <hr />
       {sale.phone ? <div>Customer Mobile: {sale.phone}</div> : null}
       {/* <div>Payment Ref Details: N/A</div> */}
       <hr />
@@ -173,7 +171,7 @@ export default function Receipt() {
           </div>
         </div>
       ))}
-      {/* <hr /> */}
+      <hr />
       <Row left={`Total : ${totalQty.toFixed(2)}`} right={sale.amount} className="b" />
       <div className="mut2">{amountInWords(Math.round(sale.amount))}</div>
 
@@ -196,7 +194,7 @@ export default function Receipt() {
           </thead>
           <tbody>
             {gstSummary.map((g) => (
-                <tr><td>GST {g.GST}</td><td>{money(g.Taxable)}</td><td>{money(g.CGST)}</td><td>{money(g.SGST)}</td><td>0.00</td></tr>
+                <tr key={g.GST}><td>GST {g.GST}</td><td>{money(g.Taxable)}</td><td>{money(g.CGST)}</td><td>{money(g.SGST)}</td><td>0.00</td></tr>
             ))}
             <tr className="b"><td>Totals:</td><td>{sale.gross_total}</td><td>{money(toNumber(sale.igst_total) / 2)}</td><td>{money(toNumber(sale.igst_total) / 2)}</td><td>0.00</td></tr>
           </tbody>
